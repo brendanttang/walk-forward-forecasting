@@ -12,7 +12,7 @@ DATA_DIR = ROOT / "data"
 RESULTS_DIR = ROOT / "results"
 BASES = ["zero", "mean", "last", "ma20", "arima", "ridge"]
 KINDS = ["lstm", "gru"]
-BLUE, ORANGE, GRAY = "#2a78d6", "#eb6834", "#52514e"
+BLUE, LIGHT, ORANGE, GRAY = "#2a78d6", "#8fbdf0", "#eb6834", "#52514e"
 
 def load_preds():
     a = pd.read_csv(DATA_DIR / "preds_baselines.csv")
@@ -61,14 +61,18 @@ def plot_cum(df):
     y = df["y"].to_numpy()
     d = pd.to_datetime(df["date"])
     pos = positions(df["lstm_avg"].to_numpy())
+    pos_ar = positions(df["arima"].to_numpy())
+    lines = [("Buy and hold", y, GRAY), ("LSTM, before costs", strat_returns(y, pos), LIGHT), ("LSTM, after costs", strat_returns(y, pos, COST), BLUE), ("ARIMA, after costs", strat_returns(y, pos_ar, COST), ORANGE)]
     fig, ax = plt.subplots(figsize=(9, 5))
-    lines = [("buy and hold", y, GRAY, "-"), ("LSTM average, no costs", strat_returns(y, pos), BLUE, "--"), ("LSTM average, after costs", strat_returns(y, pos, COST), BLUE, "-"), ("ARIMA, after costs", strat_returns(y, positions(df["arima"].to_numpy()), COST), ORANGE, "-")]
-    for name, r, color, style in lines:
-        ax.plot(d, r.cumsum(), color=color, linestyle=style, linewidth=1.6, label=name)
     ax.axhline(0, color="black", linewidth=0.8)
-    ax.set_ylabel("total excess return (sum of daily %, fixed bet)")
-    ax.set_title("Trading the forecasts against buying and holding")
-    ax.legend(loc="upper left", frameon=False)
+    for name, r, color in lines:
+        cum = r.cumsum()
+        ax.plot(d, cum, color=color, linewidth=1.3)
+        ax.plot(d.iloc[-1], cum[-1], "o", color=color, markersize=6, clip_on=False)
+        ax.annotate(f"{name}\n{cum[-1]:+.0f}%", (d.iloc[-1], cum[-1]), xytext=(9, 0), textcoords="offset points", va="center")
+    ax.set_xlim(d.iloc[0], d.iloc[-1])
+    ax.set_ylabel("total return above the risk-free rate (%)")
+    ax.set_title("Buying and holding beat trading on the forecasts", loc="left")
     clean(ax)
     save_fig(fig, "cum_returns")
 
@@ -76,18 +80,21 @@ def plot_folds(df):
     folds = sorted(df["fold"].unique())
     x = np.arange(len(folds))
     fig, ax = plt.subplots(figsize=(9, 4.5))
-    for j, (c, name, color) in enumerate([("lstm_avg", "LSTM average", BLUE), ("arima", "ARIMA", ORANGE)]):
+    wins = 0
+    for j, (c, name, color) in enumerate([("lstm_avg", "LSTM", BLUE), ("arima", "ARIMA", ORANGE)]):
         cuts = []
         for k in folds:
             f = df[df["fold"] == k]
             cuts.append(100 * (1 - mse(f["y"], f[c]) / mse(f["y"], f["zero"])))
         ax.bar(x + (j - 0.5) * 0.4, cuts, width=0.36, color=color, label=name)
-    labels = [d[:7] for d in df.groupby("fold")["date"].min()]
+        if c == "lstm_avg":
+            wins = sum(cut > 0 for cut in cuts)
+    labels = [d[:4] for d in df.groupby("fold")["date"].min()]
     ax.axhline(0, color="black", linewidth=0.8)
-    ax.set_xticks(x, labels, rotation=45, ha="right")
-    ax.set_xlabel("first month of each test year")
-    ax.set_ylabel("error cut against guessing 0 (%)")
-    ax.set_title("Error in each walk-forward year, above 0 is better")
+    ax.set_xticks(x, labels)
+    ax.set_xlabel("test year, starting in October")
+    ax.set_ylabel("error reduction vs. guessing 0 (%)")
+    ax.set_title(f"The LSTM had lower error than guessing 0 in {wins} of {len(folds)} test years", loc="left")
     ax.legend(loc="lower right", frameon=False)
     clean(ax)
     save_fig(fig, "fold_errors")
