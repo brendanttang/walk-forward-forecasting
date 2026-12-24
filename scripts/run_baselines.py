@@ -2,7 +2,7 @@ import time
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from walk_forward_forecasting.baselines import zero_fc, last_fc, ma_fc, ridge_fc, pick_order, make_arima_fc
+from walk_forward_forecasting.baselines import zero_fc, mean_fc, last_fc, ma_fc, ridge_fc, pick_order, make_arima_fc
 from walk_forward_forecasting.data import load_data, make_folds
 from walk_forward_forecasting.walk_forward import walk_forward, score, score_folds
 
@@ -20,7 +20,7 @@ def main():
     print(f"{len(folds)} folds, {len(te)} test days, {dates.iloc[0].date()} to {dates.iloc[-1].date()}")
     order = pick_order(y[folds[0][0]])
     print(f"arima order {order}")
-    fcs = {"zero": zero_fc, "last": last_fc, "ma20": ma_fc, "arima": make_arima_fc(order), "ridge": ridge_fc}
+    fcs = {"zero": zero_fc, "mean": mean_fc, "last": last_fc, "ma20": ma_fc, "arima": make_arima_fc(order), "ridge": ridge_fc}
     preds = {}
     for name, fc in fcs.items():
         t0 = time.time()

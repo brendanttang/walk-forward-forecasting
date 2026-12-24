@@ -1,6 +1,6 @@
 import numpy as np
 import pytest
-from walk_forward_forecasting.baselines import zero_fc, last_fc, ma_fc, ridge_fc, make_arima_fc, make_lags, pick_order
+from walk_forward_forecasting.baselines import zero_fc, mean_fc, last_fc, ma_fc, ridge_fc, make_arima_fc, make_lags, pick_order
 from walk_forward_forecasting.data import make_folds
 
 def make_y(n=400, seed=0):
@@ -13,12 +13,13 @@ def make_ar(n=2000, phi=0.6, seed=0):
         y[t] = phi * y[t - 1] + e[t]
     return y
 
-FCS = [zero_fc, last_fc, ma_fc, ridge_fc, make_arima_fc((1, 0, 1))]
+FCS = [zero_fc, mean_fc, last_fc, ma_fc, ridge_fc, make_arima_fc((1, 0, 1))]
 
 def test_zero_last_ma():
     y = np.arange(100.0)
     tr, te = np.arange(90), np.arange(90, 100)
     assert (zero_fc(y, tr, te) == 0).all()
+    assert (mean_fc(y, tr, te) == np.arange(90).mean()).all()
     assert last_fc(y, tr, te).tolist() == list(range(89, 99))
     assert ma_fc(y, tr, te)[0] == pytest.approx(np.arange(70, 90).mean())
 
@@ -42,7 +43,7 @@ def test_uses_new_days():
     tr, te = make_folds(len(y), 2, 50)[-1]
     y2 = y.copy()
     y2[te[20]] += 100
-    for fc in FCS[1:]:
+    for fc in FCS[2:]:
         assert abs(fc(y, tr, te)[21] - fc(y2, tr, te)[21]) > 1e-9
 
 def test_arima_matches_ar1_by_hand():

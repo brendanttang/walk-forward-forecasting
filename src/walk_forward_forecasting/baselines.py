@@ -10,6 +10,9 @@ ALPHAS: np.ndarray = np.logspace(-2, 5, 8)
 def zero_fc(y: np.ndarray, tr: np.ndarray, te: np.ndarray) -> np.ndarray:
     return np.zeros(len(te))
 
+def mean_fc(y: np.ndarray, tr: np.ndarray, te: np.ndarray) -> np.ndarray:
+    return np.full(len(te), y[tr].mean())
+
 def last_fc(y: np.ndarray, tr: np.ndarray, te: np.ndarray) -> np.ndarray:
     return y[te - 1]
 
