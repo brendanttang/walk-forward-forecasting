@@ -1,7 +1,7 @@
 [project]
 name = "walk-forward-forecasting"
 version = "0.1.0"
-description = "temporary text :v"
+description = "Comparing neural networks with simple baselines for forecasting daily stock market returns using walk-forward validation"
 readme = "README.md"
 authors = [
     { name = "Brendan Tang", email = "brendan.t.tang@gmail.com" }
